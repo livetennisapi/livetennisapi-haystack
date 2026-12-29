@@ -6,7 +6,7 @@ from livetennisapi import LiveTennisAPI
 from livetennisapi.errors import NotFound, RateLimited, UpgradeRequired
 from livetennisapi.models import MatchStatistics
 
-from ._util import make_upgrade_document, quota_notice
+from ._util import make_upgrade_document, quota_notice, upgrade_message
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,7 @@ class LiveTennisMatchStatisticsFetcher:
             logger.warning("Live Tennis API: match {match_id} not found", match_id=match_id)
             return {"documents": []}
         except UpgradeRequired as exc:
-            logger.warning("Live Tennis API tier wall: {exc}", exc=exc)
+            logger.warning("Live Tennis API tier wall: {notice}", notice=upgrade_message(exc))
             return {"documents": [make_upgrade_document(exc)]}
         except RateLimited as exc:
             notice = quota_notice(exc)

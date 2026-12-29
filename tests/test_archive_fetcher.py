@@ -227,7 +227,10 @@ class TestCareerMode:
 class TestErrors:
     def test_upgrade_required_becomes_readable_document(self, mock_client):
         mock_client.list_archive_matches.side_effect = UpgradeRequired(
-            "upgrade_required", status_code=403, body={"error": "upgrade_required"}, required_tier="BASIC"
+            "upgrade_required",
+            status_code=403,
+            body={"error": "upgrade_required", "upgrade_tier": "basic"},
+            required_tier="BASIC",
         )
         fetcher = LiveTennisArchiveFetcher(api_key=Secret.from_token("k"))
         fetcher._client = mock_client
@@ -235,7 +238,7 @@ class TestErrors:
         docs = fetcher.run()["documents"]
 
         assert len(docs) == 1
-        assert "requires the BASIC tier" in docs[0].content
+        assert "this endpoint needs the BASIC plan" in docs[0].content
         assert docs[0].meta["error"] == "upgrade_required"
 
     def test_run_rejects_bad_runtime_mode(self, mock_client):

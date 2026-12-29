@@ -99,8 +99,10 @@ A complete runnable script lives at [`examples/live_demo.py`](examples/live_demo
 | `LiveTennisPlayerSearch` | Player search by name, ranked players first | `/players` | FREE |
 | `LiveTennisH2HFetcher` | Head-to-head between two players — results archive (1968-2022) + current matches (2023-now) in one record | `/h2h` | BASIC |
 | `LiveTennisArchiveFetcher` | The results archive: 1,485,752 matches 1968-2022 (`mode="matches"`), player bios (`mode="players"`), career aggregates (`mode="career"`) | `/history/archive/*` | BASIC |
-| `LiveTennisRankingsFetcher` | A published ranking table (`atp`, `wta`, `itf_jt`, `itf_mt`, `itf_wt`), optionally as of a past week | `/rankings` | PRO |
+| `LiveTennisRankingsFetcher` | A published ranking table (`atp`, `wta`, `itf_jt`, `itf_mt`, `itf_wt`), optionally as of a past week | `/rankings` | ULTRA¹ |
 | `LiveTennisMatchStatisticsFetcher` | In-play statistics: aces, double faults, serve split, hold/break %, break points | `/matches/{id}/statistics` | ULTRA |
+
+¹ ULTRA since 30 December 2026. A Pro subscription that was active when the change took effect keeps these while it runs.
 
 All tour-filterable components accept `tour` values `"atp"`, `"wta"`, `"challenger"`,
 `"itf"` and `"juniors"`; each value covers its singles and doubles draws.
@@ -114,8 +116,10 @@ All tour-filterable components accept `tour` values `"atp"`, `"wta"`, `"challeng
 | PRO | 300 | 10,000 | $29.99/mo |
 | ULTRA | 600 | 500,000 | $99.99/mo |
 
-At 100/day, poll no faster than every ~15 minutes on a free key; for an always-on dashboard,
-BASIC is the tier to recommend. Full details at <https://docs.livetennisapi.com>.
+PRO is the BASIC data with 10,000 calls a day and 300 a minute.
+
+At 100/day, poll no faster than every ~15 minutes on a free key. Live scores pushed to a
+site or app are an ULTRA use. Full details at <https://docs.livetennisapi.com>.
 
 ## Authentication
 
@@ -129,7 +133,8 @@ never the key value.
 
 - **403 tier wall**: when your key is valid but the plan does not unlock an endpoint, the
   component returns a single readable `Document` (tagged `meta["error"] = "upgrade_required"`)
-  instead of raising — an agent can tell the user; a RAG pipeline can filter it out. The case
+  instead of raising — an agent can tell the user; a RAG pipeline can filter it out. Its
+  message names the plan the API names in its answer, or says "a higher plan". The case
   you will actually hit: `status="completed"` listings return 403 on a free key — they need
   the BASIC tier ($9.99/mo) or any History plan
   (<https://livetennisapi.com/subscribe/upgrade>). `status="live"` / `"upcoming"` and

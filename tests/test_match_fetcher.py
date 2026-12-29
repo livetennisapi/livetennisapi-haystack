@@ -311,7 +311,7 @@ class TestRun:
         mock_client.list_matches.side_effect = UpgradeRequired(
             "upgrade_required",
             status_code=403,
-            body={"error": "upgrade_required"},
+            body={"error": "upgrade_required", "upgrade_tier": " Basic "},
             required_tier="PRO",
         )
         fetcher = LiveTennisMatchFetcher(api_key=Secret.from_token("k"))
@@ -320,10 +320,27 @@ class TestRun:
         docs = fetcher.run()["documents"]
 
         assert len(docs) == 1
-        assert "requires the PRO tier" in docs[0].content
+        # The body's plan wins over the client's required_tier.
+        assert "this endpoint needs the BASIC plan" in docs[0].content
         assert docs[0].meta["error"] == "upgrade_required"
         assert docs[0].meta["status_code"] == 403
-        assert docs[0].meta["required_tier"] == "PRO"
+        assert docs[0].meta["required_tier"] == "BASIC"
+
+    @pytest.mark.parametrize("value", ["platinum", "", 3, None])
+    def test_upgrade_required_with_an_unknown_plan_names_none(self, mock_client, value):
+        mock_client.list_matches.side_effect = UpgradeRequired(
+            "upgrade_required",
+            status_code=403,
+            body={"error": "upgrade_required", "upgrade_tier": value},
+            required_tier="PRO",
+        )
+        fetcher = LiveTennisMatchFetcher(api_key=Secret.from_token("k"))
+        fetcher._client = mock_client
+
+        docs = fetcher.run()["documents"]
+
+        assert "this endpoint needs a higher plan" in docs[0].content
+        assert docs[0].meta["required_tier"] is None
 
     def test_other_errors_still_raise(self, mock_client):
         mock_client.list_matches.side_effect = RuntimeError("network down")

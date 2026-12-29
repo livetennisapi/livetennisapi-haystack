@@ -152,7 +152,32 @@ class TestRun:
             fetcher.run(system="utr")
 
     def test_upgrade_required_becomes_readable_document(self, mock_client):
-        """The listing is PRO-gated: FREE and BASIC keys get the readable Document."""
+        """The listing is ULTRA-gated. The Document names the plan the API names.
+
+        The published client's path table still says PRO for /rankings, so the
+        component must read the body and ignore ``required_tier``.
+        """
+        mock_client.list_rankings.side_effect = UpgradeRequired(
+            "upgrade_required",
+            status_code=403,
+            body={"error": "upgrade_required", "upgrade_tier": "ultra"},
+            required_tier="PRO",
+        )
+        fetcher = LiveTennisRankingsFetcher(api_key=Secret.from_token("k"))
+        fetcher._client = mock_client
+
+        docs = fetcher.run()["documents"]
+
+        assert len(docs) == 1
+        assert docs[0].content == (
+            "Live Tennis API access notice: upgrade_required: this endpoint needs the ULTRA plan. "
+            "See https://livetennisapi.com/#pricing"
+        )
+        assert "PRO" not in docs[0].content
+        assert docs[0].meta["error"] == "upgrade_required"
+        assert docs[0].meta["required_tier"] == "ULTRA"
+
+    def test_upgrade_required_without_a_named_plan_says_a_higher_plan(self, mock_client):
         mock_client.list_rankings.side_effect = UpgradeRequired(
             "upgrade_required", status_code=403, body={"error": "upgrade_required"}, required_tier="PRO"
         )
@@ -161,9 +186,11 @@ class TestRun:
 
         docs = fetcher.run()["documents"]
 
-        assert len(docs) == 1
-        assert "requires the PRO tier" in docs[0].content
-        assert docs[0].meta["error"] == "upgrade_required"
+        assert docs[0].content == (
+            "Live Tennis API access notice: upgrade_required: this endpoint needs a higher plan. "
+            "See https://livetennisapi.com/#pricing"
+        )
+        assert docs[0].meta["required_tier"] is None
 
 
 @pytest.mark.skipif(

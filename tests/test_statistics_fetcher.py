@@ -114,7 +114,10 @@ class TestRun:
     def test_upgrade_required_becomes_readable_document(self, mock_client):
         """Statistics are ULTRA-gated: everyone below gets the readable Document."""
         mock_client.get_match_statistics.side_effect = UpgradeRequired(
-            "upgrade_required", status_code=403, body={"error": "upgrade_required"}, required_tier="ULTRA"
+            "upgrade_required",
+            status_code=403,
+            body={"error": "upgrade_required", "upgrade_tier": "ultra"},
+            required_tier="ULTRA",
         )
         fetcher = LiveTennisMatchStatisticsFetcher(api_key=Secret.from_token("k"))
         fetcher._client = mock_client
@@ -122,7 +125,7 @@ class TestRun:
         docs = fetcher.run(match_id=12345)["documents"]
 
         assert len(docs) == 1
-        assert "requires the ULTRA tier" in docs[0].content
+        assert "this endpoint needs the ULTRA plan" in docs[0].content
         assert docs[0].meta["error"] == "upgrade_required"
 
 
