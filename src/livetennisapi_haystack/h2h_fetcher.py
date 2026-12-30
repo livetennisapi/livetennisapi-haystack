@@ -6,7 +6,7 @@ from livetennisapi import LiveTennisAPI
 from livetennisapi.errors import BadRequest, NotFound, RateLimited, UpgradeRequired
 from livetennisapi.models import HeadToHead
 
-from ._util import ambiguous_name_notice, make_upgrade_document, quota_notice
+from ._util import ambiguous_name_notice, make_upgrade_document, quota_notice, upgrade_message
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +136,7 @@ class LiveTennisH2HFetcher:
             logger.warning("Live Tennis API: no head-to-head for {p1!r} vs {p2!r}", p1=p1, p2=p2)
             return {"documents": []}
         except UpgradeRequired as exc:
-            logger.warning("Live Tennis API tier wall: {exc}", exc=exc)
+            logger.warning("Live Tennis API tier wall: {notice}", notice=upgrade_message(exc))
             return {"documents": [make_upgrade_document(exc)]}
         except RateLimited as exc:
             notice = quota_notice(exc)

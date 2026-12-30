@@ -5,7 +5,7 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0] - 2026-09-02
+## [0.3.0] - 2026-12-30
 
 ### Added
 
@@ -15,6 +15,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   analysis and market-prices endpoints answer 404 about, so a slate can be filtered in one
   call. Both keys are always present: `None` when the server predates the field.
 
+### Changed
+
+- `LiveTennisRankingsFetcher` needs ULTRA. The rankings listing moved from PRO to ULTRA on
+  30 December 2026. A Pro subscription that was active when the change took effect keeps these while it runs.
+- PRO is the BASIC data with 10,000 calls a day and 300 a minute.
+- The 403 Document names the plan the API names in its answer (`upgrade_tier`), and
+  `meta["required_tier"]` carries it. When the answer names none, the message says "a higher
+  plan" and `meta["required_tier"]` is `None`. The client's own `required_tier` is no longer used.
+
+### Removed
+
+- The README line that recommended BASIC for an always-on dashboard.
+
+## [0.2.0] - 2026-08-07
 
 ### Added
 

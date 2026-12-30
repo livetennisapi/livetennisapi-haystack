@@ -6,7 +6,7 @@ from livetennisapi import LiveTennisAPI
 from livetennisapi.errors import RateLimited, UpgradeRequired
 from livetennisapi.models import Player
 
-from ._util import iso_or_none, make_upgrade_document, quota_notice
+from ._util import iso_or_none, make_upgrade_document, quota_notice, upgrade_message
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +128,7 @@ class LiveTennisPlayerSearch:
         try:
             players = list(self._client.search_players(query, limit=effective_limit))
         except UpgradeRequired as exc:
-            logger.warning("Live Tennis API tier wall: {exc}", exc=exc)
+            logger.warning("Live Tennis API tier wall: {notice}", notice=upgrade_message(exc))
             return {"documents": [make_upgrade_document(exc)]}
         except RateLimited as exc:
             notice = quota_notice(exc)

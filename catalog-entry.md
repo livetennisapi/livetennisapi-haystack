@@ -46,7 +46,7 @@ This integration provides:
 - **`LiveTennisArchiveFetcher`**: the results archive — 1,485,752 matches 1968-2022, player
   bios and career aggregates. BASIC tier.
 - **`LiveTennisRankingsFetcher`**: a published ranking table (ATP, WTA or the ITF circuits),
-  one Document per row, optionally as of a past week. PRO tier.
+  one Document per row, optionally as of a past week. ULTRA tier.
 - **`LiveTennisMatchStatisticsFetcher`**: in-play statistics for one match (aces, double
   faults, serve split, hold/break percentages, break points). ULTRA tier.
 
@@ -127,7 +127,8 @@ print(result["llm"]["replies"][0].text)
 
 If your key's tier does not unlock an endpoint (HTTP 403), the component returns a single
 readable Document tagged `meta["error"] = "upgrade_required"` instead of raising, so agents
-can surface the message and RAG pipelines can filter it.
+can surface the message and RAG pipelines can filter it. The message names the plan the
+API names in its answer, and says "a higher plan" when the answer names none.
 
 ### LiveTennisPlayerSearch
 
@@ -179,7 +180,8 @@ for doc in result["documents"]:
 
 A published ranking table — `system` is `"atp"`, `"wta"`, `"itf_jt"`, `"itf_mt"` or
 `"itf_wt"` — one Document per row, optionally as of a past week (`as_of="YYYY-MM-DD"`).
-Requires the PRO tier.
+Requires the ULTRA tier since 30 December 2026. A Pro subscription that was active when
+the change took effect keeps these while it runs.
 
 ```python
 from livetennisapi_haystack import LiveTennisRankingsFetcher

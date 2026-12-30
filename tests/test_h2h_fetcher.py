@@ -162,7 +162,10 @@ class TestRun:
 
     def test_upgrade_required_becomes_readable_document(self, mock_client):
         mock_client.get_h2h.side_effect = UpgradeRequired(
-            "upgrade_required", status_code=403, body={"error": "upgrade_required"}, required_tier="BASIC"
+            "upgrade_required",
+            status_code=403,
+            body={"error": "upgrade_required", "upgrade_tier": "basic"},
+            required_tier="BASIC",
         )
         fetcher = LiveTennisH2HFetcher(api_key=Secret.from_token("k"))
         fetcher._client = mock_client
@@ -170,7 +173,7 @@ class TestRun:
         docs = fetcher.run(p1="federer", p2="nadal")["documents"]
 
         assert len(docs) == 1
-        assert "requires the BASIC tier" in docs[0].content
+        assert "this endpoint needs the BASIC plan" in docs[0].content
         assert docs[0].meta["error"] == "upgrade_required"
 
 

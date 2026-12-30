@@ -6,7 +6,7 @@ from livetennisapi import LiveTennisAPI
 from livetennisapi.errors import RateLimited, UpgradeRequired
 from livetennisapi.models import RankingRecord
 
-from ._util import iso_or_none, make_upgrade_document, quota_notice
+from ._util import iso_or_none, make_upgrade_document, quota_notice, upgrade_message
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +26,7 @@ _MAX_LIMIT = 200
 class LiveTennisRankingsFetcher:
     """
     Fetches a published ranking table from the [Live Tennis API](https://livetennisapi.com) as
-    Haystack Documents, one per ranked player. **Requires the PRO tier or above.**
+    Haystack Documents, one per ranked player. **Requires the ULTRA tier.**
 
     One ranking system per run (``atp``, ``wta``, ``itf_jt``, ``itf_mt``, ``itf_wt`` — the
     systems are never collapsed into a single "rank", they are not comparable), the newest
@@ -163,7 +163,7 @@ class LiveTennisRankingsFetcher:
         try:
             rows = self._client.list_rankings(system=effective_system, as_of=effective_as_of, limit=effective_limit)
         except UpgradeRequired as exc:
-            logger.warning("Live Tennis API tier wall: {exc}", exc=exc)
+            logger.warning("Live Tennis API tier wall: {notice}", notice=upgrade_message(exc))
             return {"documents": [make_upgrade_document(exc)]}
         except RateLimited as exc:
             notice = quota_notice(exc)

@@ -6,7 +6,7 @@ from livetennisapi import LiveTennisAPI
 from livetennisapi.errors import BadRequest, NotFound, RateLimited, UpgradeRequired
 from livetennisapi.models import ArchiveCareer, ArchiveMatch, ArchivePlayerBio
 
-from ._util import ambiguous_name_notice, iso_or_none, make_upgrade_document, quota_notice
+from ._util import ambiguous_name_notice, iso_or_none, make_upgrade_document, quota_notice, upgrade_message
 
 logger = logging.getLogger(__name__)
 
@@ -192,7 +192,7 @@ class LiveTennisArchiveFetcher:
             logger.warning("Live Tennis API: no archive record for {player_name!r}", player_name=name)
             return {"documents": []}
         except UpgradeRequired as exc:
-            logger.warning("Live Tennis API tier wall: {exc}", exc=exc)
+            logger.warning("Live Tennis API tier wall: {notice}", notice=upgrade_message(exc))
             return {"documents": [make_upgrade_document(exc)]}
         except RateLimited as exc:
             notice = quota_notice(exc)

@@ -130,7 +130,10 @@ class TestRun:
 
     def test_upgrade_required_becomes_readable_document(self, mock_client):
         mock_client.search_players.side_effect = UpgradeRequired(
-            "upgrade_required", status_code=403, body={"error": "upgrade_required"}, required_tier="BASIC"
+            "upgrade_required",
+            status_code=403,
+            body={"error": "upgrade_required", "upgrade_tier": "basic"},
+            required_tier="BASIC",
         )
         search = LiveTennisPlayerSearch(api_key=Secret.from_token("k"))
         search._client = mock_client
@@ -138,7 +141,7 @@ class TestRun:
         docs = search.run(query="alcaraz")["documents"]
 
         assert len(docs) == 1
-        assert "requires the BASIC tier" in docs[0].content
+        assert "this endpoint needs the BASIC plan" in docs[0].content
         assert docs[0].meta["error"] == "upgrade_required"
 
     def test_other_errors_still_raise(self, mock_client):

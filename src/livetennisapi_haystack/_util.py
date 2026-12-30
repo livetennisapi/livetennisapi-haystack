@@ -9,6 +9,31 @@ from typing import Any
 from haystack import Document
 from livetennisapi.errors import AbuseThrottled, BadRequest, RateLimited, UpgradeRequired
 
+#: The plans a 403 body may name in ``upgrade_tier``.
+_PLANS = frozenset({"FREE", "BASIC", "PRO", "ULTRA"})
+_PRICING_URL = "https://livetennisapi.com/#pricing"
+
+
+def named_plan(exc: UpgradeRequired) -> str | None:
+    """The plan the API names in the 403 body's ``upgrade_tier``, upper-cased.
+
+    Read from the body here, never from the client's ``required_tier``. Older
+    client releases fill that field from a path table that can be out of date.
+    """
+    body = exc.body
+    value = body.get("upgrade_tier") if isinstance(body, Mapping) else None
+    if not isinstance(value, str):
+        return None
+    plan = value.strip().upper()
+    return plan if plan in _PLANS else None
+
+
+def upgrade_message(exc: UpgradeRequired) -> str:
+    """The 403 message. It names a plan only when the API named one."""
+    plan = named_plan(exc)
+    needs = f"the {plan} plan" if plan else "a higher plan"
+    return f"upgrade_required: this endpoint needs {needs}. See {_PRICING_URL}"
+
 
 def make_upgrade_document(exc: UpgradeRequired) -> Document:
     """Turn a 403 tier wall into a readable Document instead of a crash.
@@ -17,15 +42,16 @@ def make_upgrade_document(exc: UpgradeRequired) -> Document:
     unlock the endpoint. In a pipeline that should surface as information the
     downstream LLM (or user) can act on, not as a traceback. The Document is
     tagged with ``meta["error"] = "upgrade_required"`` so RAG pipelines that
-    only want match data can filter it out.
+    only want match data can filter it out. ``meta["required_tier"]`` is the
+    plan the API named, or ``None`` when it named none.
     """
     return Document(
-        content=f"Live Tennis API access notice: {exc}",
+        content=f"Live Tennis API access notice: {upgrade_message(exc)}",
         meta={
             "source": "livetennisapi",
             "error": "upgrade_required",
             "status_code": exc.status_code,
-            "required_tier": exc.required_tier,
+            "required_tier": named_plan(exc),
         },
     )
 
